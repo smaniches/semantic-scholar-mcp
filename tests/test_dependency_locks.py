@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AUTHORITATIVE_BASE = "5ab7a36e52828f726bec764bbbfb2a881b311273"
 DEV_CUTOFF = "2026-09-30T23:45:48Z"
 SECURITY_PATCH_CUTOFF = "2026-10-23T20:40:00Z"
+FILELOCK_PATCH_CUTOFF = "2026-11-22T02:16:00Z"
 MSGPACK_PATCH_CUTOFF = "2026-10-30T00:00:00Z"
 BUILD_RELEASE_CUTOFF = "2026-09-20T22:48:46Z"
 HATCHLING_CUTOFF = "2026-10-29T00:00:00Z"
@@ -69,7 +70,7 @@ REQUIRED_DEV_VERSIONS = {
     "anyio": "4.15.1",
     "certifi": "2026.10.23",
     "cryptography": "50.0.2",
-    "filelock": "4.2.4",
+    "filelock": "4.3.0",
     "mcp": "1.30.0",
     "msgpack": "1.2.4",  # patched dev-only cachecontrol dependency
     "packaging": "26.3",
@@ -130,7 +131,7 @@ EXPECTED_HEADERS = {
         "--python-version 3.10 --universal --generate-hashes "
         f"--exclude-newer {DEV_CUTOFF} "
         f"--exclude-newer-package certifi={SECURITY_PATCH_CUTOFF} "
-        f"--exclude-newer-package filelock={SECURITY_PATCH_CUTOFF} "
+        f"--exclude-newer-package filelock={FILELOCK_PATCH_CUTOFF} "
         f"--exclude-newer-package packaging={SECURITY_PATCH_CUTOFF} "
         f"--exclude-newer-package virtualenv={SECURITY_PATCH_CUTOFF} "
         f"--exclude-newer-package msgpack={MSGPACK_PATCH_CUTOFF} "
@@ -459,6 +460,8 @@ def test_regeneration_script_encodes_the_deterministic_contract() -> None:
 
     assert f"BASE={AUTHORITATIVE_BASE}" in script
     assert f"DEV_CUTOFF={DEV_CUTOFF}" in script
+    assert f"FILELOCK_PATCH_CUTOFF={FILELOCK_PATCH_CUTOFF}" in script
+    assert '--exclude-newer-package "filelock=$FILELOCK_PATCH_CUTOFF"' in script
     assert f"MSGPACK_PATCH_CUTOFF={MSGPACK_PATCH_CUTOFF}" in script
     assert '--exclude-newer-package "msgpack=$MSGPACK_PATCH_CUTOFF"' in script
     assert f"BUILD_RELEASE_CUTOFF={BUILD_RELEASE_CUTOFF}" in script
