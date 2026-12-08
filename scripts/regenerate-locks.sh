@@ -37,6 +37,9 @@ DEV_CUTOFF=2026-09-30T23:45:48Z
 # Refresh only the security-patched dependencies; unrelated packages remain
 # on the original, immutable September 30 index snapshot.
 SECURITY_PATCH_CUTOFF=2026-10-23T20:40:00Z
+# filelock 4.3.0 fixes the November 2026 advisory set. Keep the
+# other security-patched packages on their previous snapshot.
+FILELOCK_PATCH_CUTOFF=2026-11-22T02:16:00Z
 # 1.2.4 (released October 26) closes CVE-2026-114613 in dev-only
 # cachecontrol[filecache]. Keep this separate from the older security cutoff
 # so unrelated packages do not float.
@@ -122,13 +125,14 @@ uv_compile() {
 #                     CVE-2026-97687/97688/97689;
 #   * certifi      -> 2026.10.23, fixes PYSEC-2026-4320.
 #   * packaging    -> 26.3, required by the fixed virtualenv.
-#   * filelock     -> patched 4.2.4 (requires Python >=3.11); dev-only
+#   * filelock     -> patched 4.3.0 (requires Python >=3.11); dev-only
 #                    pre-commit/pip-audit are likewise scoped to >=3.11.
 #   * virtualenv   -> patched 21.14.13 (fixes CVE-2026-113713).
 #   * msgpack      -> patched 1.2.4 (fixes CVE-2026-114613), only in
 #                     developer tooling on Python >=3.11.
-# Security updates to certifi, packaging, filelock and virtualenv use
-# SECURITY_PATCH_CUTOFF; msgpack uses MSGPACK_PATCH_CUTOFF. All other packages
+# Security updates to certifi, packaging and virtualenv use
+# SECURITY_PATCH_CUTOFF; filelock uses FILELOCK_PATCH_CUTOFF and msgpack
+# uses MSGPACK_PATCH_CUTOFF. All other packages
 # retain DEV_CUTOFF and the frozen base preference.
 # Note that uv does NOT echo --upgrade-package into the generated header, so
 # these lines are the only record of why the lock carries those versions —
@@ -140,7 +144,7 @@ uv_compile pyproject.toml \
     --generate-hashes \
     --exclude-newer "$DEV_CUTOFF" \
     --exclude-newer-package "certifi=$SECURITY_PATCH_CUTOFF" \
-    --exclude-newer-package "filelock=$SECURITY_PATCH_CUTOFF" \
+    --exclude-newer-package "filelock=$FILELOCK_PATCH_CUTOFF" \
     --exclude-newer-package "packaging=$SECURITY_PATCH_CUTOFF" \
     --exclude-newer-package "virtualenv=$SECURITY_PATCH_CUTOFF" \
     --exclude-newer-package "msgpack=$MSGPACK_PATCH_CUTOFF" \
