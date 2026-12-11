@@ -793,7 +793,7 @@ context. **Heavily rate-limited without an API key.**
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `query` | string | Yes | Search query for paper text (1-500 chars) |
-| `paper_ids` | string[] | No | Limit search to specific papers (max 100) |
+| `paper_ids` | string[] | No | Limit search to specific papers (max 100). Each ID is checked before the request, in the formats the other paper tools accept; an ID that contains a comma (possible in a DOI or URL) is refused, because the endpoint takes the IDs as one comma-separated value |
 | `year` | string | No | Year filter: `"2024"`, `"2020-2024"`, `"2020-"` |
 | `fields_of_study` | string[] | No | Filter by fields: `["Computer Science"]` |
 | `min_citation_count` | integer | No | Minimum citation count |

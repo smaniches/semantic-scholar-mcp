@@ -362,7 +362,13 @@ class SnippetSearchInput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     query: str = Field(..., description="Search query for paper text", min_length=1, max_length=500)
     paper_ids: list[str] | None = Field(
-        default=None, description="Limit search to specific papers", max_length=100
+        default=None,
+        description=(
+            "Limit the search to these papers, at most 100. Each ID may be "
+            f"{_PAPER_ID_FORMATS}. An ID that contains a comma is refused: the "
+            "endpoint takes the IDs as one comma-separated value"
+        ),
+        max_length=100,
     )
     year: str | None = Field(default=None, description="Year filter: '2024', '2020-2024', '2020-'")
     fields_of_study: list[str] | None = Field(

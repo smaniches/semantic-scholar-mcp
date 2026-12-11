@@ -2200,6 +2200,81 @@ class TestSnippetSearchTool:
             await snippet_search(params)
 
 
+class TestSnippetSearchPaperFilter:
+    """The paper filter reaches the endpoint as asked, or the call is refused."""
+
+    URL = f"{SEMANTIC_SCHOLAR_API_BASE}/snippet/search"
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_accepted_formats_are_sent_unchanged(self, reset_client):
+        from semantic_scholar_mcp.server import SnippetSearchInput, snippet_search
+
+        route = respx.get(self.URL).mock(return_value=Response(200, json={"data": []}))
+        ids = [
+            "649def34f8be52c8b66281af98ae884c09aef38b",
+            "CorpusId:215416146",
+            "DOI:10.18653/v1/N18-3011",
+            "ARXIV:1706.03762",
+            "URL:https://arxiv.org/abs/2106.15928v1",
+        ]
+        await snippet_search(SnippetSearchInput(query="attention", paper_ids=ids))
+        assert route.calls[0].request.url.params["paperIds"] == ",".join(ids)
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_id_in_no_accepted_format_is_refused_before_any_request(self, reset_client):
+        """The defect: such an ID used to be sent, and the filter was then the provider's guess."""
+        from semantic_scholar_mcp.server import SnippetSearchInput, snippet_search
+
+        route = respx.get(self.URL).mock(return_value=Response(200, json={"data": []}))
+        params = SnippetSearchInput(
+            query="attention", paper_ids=["649def34f8be52c8b66281af98ae884c09aef38b", "P04637"]
+        )
+        with pytest.raises(ToolError, match=r"Invalid paper ID format\(s\): P04637$"):
+            await snippet_search(params)
+        assert not route.called
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_many_invalid_ids_are_listed_with_a_count(self, reset_client):
+        from semantic_scholar_mcp.server import SnippetSearchInput, snippet_search
+
+        route = respx.get(self.URL).mock(return_value=Response(200, json={"data": []}))
+        params = SnippetSearchInput(query="q", paper_ids=[f"bad-{n}" for n in range(12)])
+        with pytest.raises(ToolError) as refused:
+            await snippet_search(params)
+        assert str(refused.value).endswith("bad-9 ... +2 more")
+        assert "bad-10" not in str(refused.value)
+        assert not route.called
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_id_with_a_comma_is_refused_before_any_request(self, reset_client):
+        """A comma inside one ID would reach the endpoint as two IDs."""
+        from semantic_scholar_mcp.server import SnippetSearchInput, snippet_search
+
+        route = respx.get(self.URL).mock(return_value=Response(200, json={"data": []}))
+        doi = "DOI:10.1002/(SICI)1097-0258(19980430)17:8<857::AID-SIM777>3.0.CO;2-E,x"
+        params = SnippetSearchInput(query="q", paper_ids=["CorpusId:215416146", doi])
+        with pytest.raises(ToolError) as refused:
+            await snippet_search(params)
+        message = str(refused.value)
+        assert "one comma-separated value" in message
+        assert doi in message
+        assert "CorpusId:215416146" not in message
+        assert not route.called
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_no_filter_sends_no_paper_ids(self, reset_client):
+        from semantic_scholar_mcp.server import SnippetSearchInput, snippet_search
+
+        route = respx.get(self.URL).mock(return_value=Response(200, json={"data": []}))
+        await snippet_search(SnippetSearchInput(query="q", paper_ids=[]))
+        assert "paperIds" not in route.calls[0].request.url.params
+
+
 class TestUXHardening:
     """Test UX improvements for unauthenticated users."""
 

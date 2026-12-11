@@ -1198,6 +1198,28 @@ async def multi_recommend(params: MultiRecommendInput) -> str:
     return "\n".join(lines)
 
 
+def _check_snippet_paper_filter(paper_ids: list[str]) -> None:
+    """Refuse a paper filter that snippet search would not apply as asked.
+
+    An ID in no accepted format is not sent, as in the bulk tools. An ID that
+    holds a comma, which a DOI or a URL can, would reach the endpoint as two
+    IDs inside its one comma-separated value.
+    """
+    invalid = [pid for pid in paper_ids if not is_valid_paper_id(pid)]
+    if invalid:
+        message = f"Invalid paper ID format(s): {', '.join(invalid[:10])}"
+        if len(invalid) > 10:
+            message += f" ... +{len(invalid) - 10} more"
+        raise ToolError(message)
+    with_comma = [pid for pid in paper_ids if "," in pid]
+    if with_comma:
+        raise ToolError(
+            "Snippet search takes its paper IDs as one comma-separated value, so an ID "
+            f"that contains a comma cannot be sent: {', '.join(with_comma[:10])}. Use the "
+            "paper's 40-character S2 ID or its CorpusId instead."
+        )
+
+
 @mcp.tool(
     name="semantic_scholar_snippet_search",
     annotations=_annotations("Search Paper Full Text"),
@@ -1205,6 +1227,11 @@ async def multi_recommend(params: MultiRecommendInput) -> str:
 )
 async def snippet_search(params: SnippetSearchInput) -> str:
     """Search within paper full text. Returns text snippets with context.
+
+    ``paper_ids`` restricts the search to those papers. Every ID is checked
+    before the request, in the formats the other paper tools accept, and an
+    ID that contains a comma is refused: the endpoint takes the IDs as one
+    comma-separated value, so it would read such an ID as two.
 
     Note: This endpoint is heavily rate-limited without an API key.
     """
@@ -1216,6 +1243,7 @@ async def snippet_search(params: SnippetSearchInput) -> str:
         "fields": "snippet.text,snippet.snippetKind,snippet.section",
     }
     if params.paper_ids:
+        _check_snippet_paper_filter(params.paper_ids)
         api_params["paperIds"] = ",".join(params.paper_ids)
     if params.year:
         api_params["year"] = params.year
