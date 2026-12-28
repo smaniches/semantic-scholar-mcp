@@ -945,6 +945,8 @@ Contributions welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md
 
 ## Support
 
+If this server saves you time, you can support it on [GitHub Sponsors](https://github.com/sponsors/smaniches), from $5 a month.
+
 - Issues: [GitHub Issues](https://github.com/smaniches/semantic-scholar-mcp/issues)
 - Contact: santiago@topologica.ai
 
